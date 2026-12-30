@@ -17,24 +17,22 @@
   },
   "homepage": "https://github.com/kevinortiz43/DiscordBot#readme",
   "devDependencies": {
-    "@cucumber/cucumber": "^11.2.0",
-    "@eslint/js": "^9.25.1",
-    "@playwright/test": "^1.52.0",
-    "@types/form-data": "^2.2.1",
-    "@types/node": "^22.15.3",
-    "eslint": "^9.25.1",
+    "@cucumber/cucumber": "^13.3.0",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/form-data": "^2.5.2",
+    "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
     "ts-node": "^10.9.2"
   },
   "dependencies": {
-    "cheerio": "^1.0.0",
-    "date-fns": "^4.1.0",
+    "cheerio": "^1.2.0",
+    "date-fns": "^4.4.0",
     "date-fns-tz": "^3.2.0",
-    "discord.js": "^14.19.2",
+    "discord.js": "^14.29.0",
     "discordbot": "file:",
-    "form-data": "^4.0.3",
-    "minimatch": "^10.2.4",
-    "playwright": "^1.52.0"
+    "form-data": "^4.0.7",
+    "minimatch": "^11.0.31",
+    "playwright": "^1.66.1"
   }
-
-
 }
