@@ -46,11 +46,11 @@ try {
 
 async function fetchLastCheckTime(): Promise<Date> {
   const fallback = new Date(Date.now() - FALLBACK_HOURS * 3_600_000);
-  if (!GITHUB_REPOSITORY) return fallback;
+  if (!GITHUB_REPOSITORY || !GITHUB_TOKEN) return fallback;
 
   const api = async (route: string) => {
     const res = await fetch(`https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/${route}`, {
-      headers: GITHUB_TOKEN ? { Authorization: `Bearer ${GITHUB_TOKEN}` } : {},
+      headers: { Authorization: `Bearer ${GITHUB_TOKEN}` },
     });
     if (!res.ok) throw new Error(`GitHub API error: ${res.status} ${res.statusText}`);
     return res.json();
