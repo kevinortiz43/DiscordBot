@@ -5,7 +5,9 @@ import * as path from "path";
 import * as cheerio from "cheerio";
 
 // ── Config ────────────────────────────────────────────────────────────────────
-const HOURS_THRESHOLD = 8;
+const FALLBACK_HOURS = 8;
+const GITHUB_REPOSITORY = process.env.GITHUB_REPOSITORY ?? "";
+const GITHUB_TOKEN = process.env.GITHUB_TOKEN ?? "";
 const STEAM_API_KEY = process.env.STEAM_API_KEY ?? "";
 const DISCORD_WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL ?? "";
 
@@ -40,6 +42,25 @@ try {
   }
 } catch (e: any) {
   console.error("Error reading data directory:", e.message);
+}
+
+async function fetchLastCheckTime(): Promise<Date> {
+  const fallback = new Date(Date.now() - FALLBACK_HOURS * 3_600_000);
+  if (!GITHUB_REPOSITORY) return fallback;
+
+  const api = async (route: string) => {
+    const res = await fetch(`https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/${route}`, {
+      headers: GITHUB_TOKEN ? { Authorization: `Bearer ${GITHUB_TOKEN}` } : {},
+    });
+    if (!res.ok) throw new Error(`GitHub API error: ${res.status} ${res.statusText}`);
+    return res.json();
+  };
+
+  const { workflow_runs: [lastRun] } = await api("workflows/playwright.yml/runs?status=success&per_page=1");
+  if (!lastRun) return fallback;
+
+  const { jobs: [job] } = await api(`runs/${lastRun.id}/jobs`);
+  return new Date(job.started_at);
 }
 
 // ── Steam API: batch fetch update times for all mods ─────────────────────────
@@ -181,7 +202,11 @@ async function sendDiscordNotification(
 
 // ── Single test — Playwright harness, no browser launched ────────────────────
 test("Check all Arma 3 Workshop mods for recent updates", async () => {
+  test.setTimeout(300_000);
   if (!STEAM_API_KEY) throw new Error("STEAM_API_KEY environment variable not set");
+
+  const since = await fetchLastCheckTime();
+  console.log(`Looking back to ${since.toISOString()}`);
 
   console.log(`Checking ${workshopMods.length} mod(s) via Steam API...`);
 
@@ -199,7 +224,7 @@ test("Check all Arma 3 Workshop mods for recent updates", async () => {
 
     const updatedAt  = new Date(detail.time_updated * 1000);
     const ageHours   = ((now - updatedAt.getTime()) / 3_600_000).toFixed(1);
-    const isRecent   = parseFloat(ageHours) < HOURS_THRESHOLD;
+    const isRecent   = updatedAt >= since;
     const displayName = nameById[detail.publishedfileid] ?? detail.title;
 
     console.log(`[${detail.publishedfileid}] ${displayName} — ${ageHours}h ago${isRecent ? " ⚠ RECENT" : ""}`);
